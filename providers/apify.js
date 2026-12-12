@@ -26,7 +26,7 @@ function normalize(it, period) {
   return {
     id,
     source: 'creative-center',
-    title: pick(it, 'ad_title', 'title', 'adTitle') || 'Pa titull',
+    title: pick(it, 'ad_title', 'title', 'adTitle') || null,
     advertiser: pick(it, 'brand_name', 'brandName', 'advertiser'),
     advertiserId: null,
     paidBy: null,

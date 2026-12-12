@@ -97,8 +97,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname === '/api/ads') {
       const p = PROVIDERS[q.source || 'demo'];
-      if (!p) return sendJson(res, 400, { error: 'Burim i panjohur' });
-      if (!p.ok()) return sendJson(res, 400, { error: `Burimi "${p.label}" nuk është konfiguruar. Shto çelësat te skedari .env.` });
+      const en = q.lang === 'en';
+      if (!p) return sendJson(res, 400, { error: en ? 'Unknown source' : 'Burim i panjohur' });
+      if (!p.ok()) return sendJson(res, 400, { error: en ? `Source "${p.label}" is not configured. Add the keys to the .env file.` : `Burimi "${p.label}" nuk është konfiguruar. Shto çelësat te skedari .env.` });
       const out = await p.mod.search(env, q);
       return sendJson(res, 200, out);
     }
@@ -109,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/download' || u.pathname === '/api/stream') {
       if (!q.url || !hostAllowed(q.url)) return sendJson(res, 400, { error: 'URL e videos nuk lejohet' });
       const upstream = await fetchVideo(q.url, req.headers.range);
-      if (!upstream.ok && upstream.status !== 206) return sendJson(res, 502, { error: `CDN ktheu ${upstream.status}. Linku mund të ketë skaduar, rifresko kërkimin.` });
+      if (!upstream.ok && upstream.status !== 206) return sendJson(res, 502, { error: `CDN ${upstream.status}: link may have expired, refresh the search / linku mund të ketë skaduar, rifresko kërkimin.` });
       const headers = {
         'Content-Type': upstream.headers.get('content-type') || 'video/mp4',
         'Accept-Ranges': 'bytes',

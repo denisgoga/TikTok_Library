@@ -52,12 +52,12 @@ function normalize(item, country) {
   const ad = item.ad || {};
   const adv = item.advertiser || {};
   const videos = (ad.videos || []).filter((v) => v && v.url).map((v, i) => ({
-    quality: i === 0 ? 'Origjinale' : `Video ${i + 1}`, url: v.url, width: null, height: null,
+    quality: i === 0 ? 'Original' : `Video ${i + 1}`, url: v.url, width: null, height: null,
   }));
   return {
     id: String(ad.id),
     source: 'official',
-    title: adv.business_name ? `Reklamë nga ${adv.business_name}` : `Reklamë ${ad.id}`,
+    title: null,
     advertiser: adv.business_name || null,
     advertiserId: adv.business_id ? String(adv.business_id) : null,
     paidBy: adv.paid_for_by || adv.paid_by || null,
@@ -159,7 +159,7 @@ export async function detail(env, id) {
   for (const v of base.videos) if (!videos.some((x) => x.url === v.url)) videos.push(v);
   return {
     patch: {
-      title: ad.title || base.title,
+      title: ad.title || null,
       objective: ad.advertising_objective || null,
       cta: ad.call_to_action || null,
       landingPage: ad.external_url || null,

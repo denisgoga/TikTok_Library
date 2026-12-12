@@ -13,41 +13,42 @@
       <span class="logo">◆</span>
       <div>
         <strong>Ads Library Pro</strong>
-        <small>Reklamat e TikTok, me filtra dhe shkarkim HD</small>
+        <small data-i18n="tagline"></small>
       </div>
     </div>
     <div class="search">
-      <input id="q" type="search" placeholder="Kërko sipas fjalës, brandit ose reklamuesit…" autocomplete="off" />
-      <button id="go" class="btn primary">Kërko</button>
+      <input id="q" type="search" data-i18n-ph="searchPh" autocomplete="off" />
+      <button id="go" class="btn primary" data-i18n="searchBtn"></button>
     </div>
     <nav class="tabs">
-      <button class="tab active" data-tab="results">Rezultatet</button>
-      <button class="tab" data-tab="saved">Të ruajtura <span id="savedCount" class="pill">0</span></button>
+      <div class="seg lang" id="lang"><button data-v="sq">SQ</button><button data-v="en">EN</button></div>
+      <button class="tab active" data-tab="results" data-i18n="tabResults"></button>
+      <button class="tab" data-tab="saved"><span data-i18n="tabSaved"></span> <span id="savedCount" class="pill">0</span></button>
     </nav>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
       <section>
-        <label>Burimi i të dhënave</label>
+        <label data-i18n="source"></label>
         <select id="source"></select>
         <p id="sourceHint" class="hint"></p>
       </section>
 
       <section>
-        <label>Shteti</label>
+        <label data-i18n="country"></label>
         <select id="country"></select>
       </section>
 
       <section class="only-cc only-demo">
-        <label>Periudha</label>
+        <label data-i18n="period"></label>
         <div class="seg" id="period">
-          <button data-v="7">7 ditë</button><button data-v="30" class="on">30 ditë</button><button data-v="180">180 ditë</button>
+          <button data-v="7" data-i18n="d7"></button><button data-v="30" class="on" data-i18n="d30"></button><button data-v="180" data-i18n="d180"></button>
         </div>
       </section>
 
       <section class="only-official only-demo">
-        <label>Data e publikimit</label>
+        <label data-i18n="pubDate"></label>
         <div class="row2">
           <input id="dateFrom" type="date" />
           <input id="dateTo" type="date" />
@@ -55,72 +56,72 @@
       </section>
 
       <section class="only-cc only-demo">
-        <label>Industria</label>
-        <input id="industry" list="industries" placeholder="Të gjitha" />
+        <label data-i18n="industry"></label>
+        <input id="industry" list="industries" data-i18n-ph="all" />
         <datalist id="industries"></datalist>
       </section>
 
       <section class="only-cc only-demo">
-        <label>Objektivi</label>
-        <select id="objective"><option value="">Të gjitha</option></select>
+        <label data-i18n="objective"></label>
+        <select id="objective"><option value="" data-i18n="all"></option></select>
       </section>
 
       <section class="only-cc">
-        <label>Rendit në burim sipas</label>
+        <label data-i18n="orderAt"></label>
         <select id="orderBy">
-          <option value="for_you">Për ty (default)</option>
-          <option value="like">Pëlqime</option>
+          <option value="for_you" data-i18n="oForYou"></option>
+          <option value="like" data-i18n="oLike"></option>
           <option value="ctr">CTR</option>
-          <option value="like_rate">Like rate</option>
+          <option value="like_rate" data-i18n="oLikeRate"></option>
           <option value="play_6s_rate">6s view rate</option>
-          <option value="cost">Kosto</option>
+          <option value="cost" data-i18n="oCost"></option>
         </select>
       </section>
 
       <section class="only-official only-demo">
-        <label>Statusi</label>
+        <label data-i18n="status"></label>
         <select id="status">
-          <option value="">Të gjitha</option>
-          <option value="ACTIVE">Aktive</option>
-          <option value="INACTIVE">Joaktive</option>
+          <option value="" data-i18n="all"></option>
+          <option value="ACTIVE" data-i18n="active"></option>
+          <option value="INACTIVE" data-i18n="inactive"></option>
         </select>
       </section>
 
       <section class="only-official">
-        <label>Lloji i reklamës</label>
+        <label data-i18n="adType"></label>
         <select id="adType">
-          <option value="">Të gjitha</option><option value="VIDEO">Video</option><option value="IMAGES">Foto</option><option value="TEXT">Tekst</option>
+          <option value="" data-i18n="all"></option><option value="VIDEO" data-i18n="video"></option><option value="IMAGES" data-i18n="images"></option><option value="TEXT" data-i18n="text"></option>
         </select>
-        <label>Mbërritja (reach)</label>
+        <label data-i18n="reach"></label>
         <select id="reach">
-          <option value="">Të gjitha</option><option value="0-10K">0 – 10K</option><option value="10K-100K">10K – 100K</option><option value="100K+">100K+</option>
+          <option value="" data-i18n="all"></option><option value="0-10K">0 – 10K</option><option value="10K-100K">10K – 100K</option><option value="100K+">100K+</option>
         </select>
-        <label>Mosha</label>
+        <label data-i18n="age"></label>
         <select id="age">
-          <option value="">Të gjitha</option><option>13,17</option><option>18,24</option><option>25,34</option><option>35,44</option><option>45,54</option><option>55,100</option>
+          <option value="" data-i18n="all"></option><option>13,17</option><option>18,24</option><option>25,34</option><option>35,44</option><option>45,54</option><option>55,100</option>
         </select>
-        <label>Gjinia</label>
-        <select id="gender"><option value="">Të gjitha</option><option value="FEMALE">Femra</option><option value="MALE">Meshkuj</option></select>
-        <label class="check"><input id="fuzzy" type="checkbox" /> Kërkim i përafërt (fuzzy)</label>
+        <label data-i18n="gender"></label>
+        <select id="gender"><option value="" data-i18n="all"></option><option value="FEMALE" data-i18n="female"></option><option value="MALE" data-i18n="male"></option></select>
+        <label class="check"><input id="fuzzy" type="checkbox" /> <span data-i18n="fuzzy"></span></label>
       </section>
 
       <hr />
-      <p class="group-title">Filtra mbi rezultatet</p>
+      <p class="group-title" data-i18n="resultFilters"></p>
 
       <section>
-        <label>Pëlqime minimale: <b id="minLikesLbl">0</b></label>
+        <label><span data-i18n="minLikes"></span>: <b id="minLikesLbl">0</b></label>
         <input id="minLikes" type="range" min="0" max="6" step="1" value="0" />
-        <label>CTR minimal: <b id="minCtrLbl">0%</b></label>
+        <label><span data-i18n="minCtr"></span>: <b id="minCtrLbl">0%</b></label>
         <input id="minCtr" type="range" min="0" max="5" step="0.25" value="0" />
-        <label>Kohëzgjatja (sek)</label>
+        <label data-i18n="duration"></label>
         <div class="row2">
           <input id="durMin" type="number" min="0" placeholder="min" />
           <input id="durMax" type="number" min="0" placeholder="max" />
         </div>
-        <label class="check"><input id="onlyVideo" type="checkbox" /> Vetëm me video të shkarkueshme</label>
+        <label class="check"><input id="onlyVideo" type="checkbox" /> <span data-i18n="onlyVideo"></span></label>
       </section>
 
-      <button id="reset" class="btn ghost full">Pastro filtrat</button>
+      <button id="reset" class="btn ghost full" data-i18n="reset"></button>
     </aside>
 
     <main class="content">
@@ -129,20 +130,20 @@
       <div class="toolbar">
         <div class="left">
           <span id="count" class="muted"></span>
-          <label class="check small"><input id="selectAll" type="checkbox" /> Zgjidh të gjitha</label>
-          <button id="dlSelected" class="btn small" disabled>⬇ Shkarko të zgjedhurat (0)</button>
-          <button id="exportCsv" class="btn small ghost">Eksporto CSV</button>
+          <label class="check small"><input id="selectAll" type="checkbox" /> <span data-i18n="selectAll"></span></label>
+          <button id="dlSelected" class="btn small" disabled></button>
+          <button id="exportCsv" class="btn small ghost" data-i18n="exportCsv"></button>
         </div>
         <div class="right">
-          <label class="muted small">Rendit</label>
+          <label class="muted small" data-i18n="sort"></label>
           <select id="sort">
-            <option value="">Si në burim</option>
-            <option value="likes">Pëlqime ↓</option>
+            <option value="" data-i18n="sSource"></option>
+            <option value="likes" data-i18n="sLikes"></option>
             <option value="ctr">CTR ↓</option>
             <option value="reach">Reach ↓</option>
-            <option value="engagement">Engagement ↓</option>
-            <option value="newest">Më të rejat</option>
-            <option value="longest">Më gjatë aktive</option>
+            <option value="engagement" data-i18n="sEng"></option>
+            <option value="newest" data-i18n="sNewest"></option>
+            <option value="longest" data-i18n="sLongest"></option>
           </select>
           <div class="seg" id="view">
             <button data-v="grid" class="on" title="Grid">▦</button><button data-v="table" title="Tabelë">☰</button>
@@ -153,9 +154,9 @@
       <div id="error" class="error" hidden></div>
       <div id="grid" class="grid"></div>
       <div id="table" class="table-wrap" hidden></div>
-      <div id="empty" class="empty" hidden>Asnjë reklamë nuk përputhet me filtrat.</div>
-      <div class="more"><button id="loadMore" class="btn" hidden>Ngarko më shumë</button></div>
-      <div id="loading" class="loading" hidden><span class="spinner"></span> Duke ngarkuar…</div>
+      <div id="empty" class="empty" hidden data-i18n="empty"></div>
+      <div class="more"><button id="loadMore" class="btn" hidden data-i18n="loadMore"></button></div>
+      <div id="loading" class="loading" hidden><span class="spinner"></span> <span data-i18n="loading"></span></div>
     </main>
   </div>
 

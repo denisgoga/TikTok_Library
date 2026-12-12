@@ -1,14 +1,9 @@
+import { t, lang, setLang, applyStatic, COUNTRY_NAMES } from '/i18n.js';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
-const COUNTRIES = {
-  ALL: 'Të gjitha', AL: 'Shqipëri', XK: 'Kosovë', MK: 'Maqedoni e Veriut', ME: 'Mal i Zi', US: 'SHBA', GB: 'Mbretëri e Bashkuar', DE: 'Gjermani', AT: 'Austri', CH: 'Zvicër',
-  FR: 'Francë', IT: 'Itali', ES: 'Spanjë', PT: 'Portugali', NL: 'Holandë', BE: 'Belgjikë', LU: 'Luksemburg', IE: 'Irlandë', SE: 'Suedi', DK: 'Danimarkë', FI: 'Finlandë',
-  NO: 'Norvegji', PL: 'Poloni', CZ: 'Çeki', SK: 'Sllovaki', HU: 'Hungari', RO: 'Rumani', BG: 'Bullgari', GR: 'Greqi', HR: 'Kroaci', SI: 'Slloveni', EE: 'Estoni',
-  LV: 'Letoni', LT: 'Lituani', CY: 'Qipro', MT: 'Maltë', IS: 'Islandë', LI: 'Lihtenshtajn', TR: 'Turqi', CA: 'Kanada', MX: 'Meksikë', BR: 'Brazil', AR: 'Argjentinë',
-  AU: 'Australi', NZ: 'Zelandë e Re', JP: 'Japoni', KR: 'Kore e Jugut', SA: 'Arabi Saudite', AE: 'Emiratet', EG: 'Egjipt', ID: 'Indonezi', MY: 'Malajzi', PH: 'Filipine',
-  TH: 'Tajlandë', VN: 'Vietnam', SG: 'Singapor', ZA: 'Afrikë e Jugut',
-};
+const COUNTRIES = new Proxy({}, { get: (_, k) => (k === 'ALL' ? t('allCountries') : COUNTRY_NAMES[lang]?.[k]) });
+const COUNTRY_CODES = ['ALL', ...Object.keys(COUNTRY_NAMES.en)];
 // Commercial Content API mbulon reklamat e shfaqura në BE/EEA, Zvicër dhe MB
 const OFFICIAL = ['ALL', 'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IE', 'IT', 'LV', 'LI', 'LT', 'LU', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'CH', 'GB'];
 const LIKE_STEPS = [0, 1000, 10000, 50000, 100000, 500000, 1000000];
@@ -27,6 +22,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const daysBetween = (a, b) => (a && b ? Math.max(1, Math.round((new Date(b) - new Date(a)) / 864e5) + 1) : null);
 const engagement = (a) => (a.likes == null ? null : (a.likes || 0) + (a.comments || 0) * 2 + (a.shares || 0) * 3);
 const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600); };
+const PLABEL = { official: 'TikTok Commercial Content API', 'creative-center': 'Creative Center Top Ads (Apify)', demo: 'Demo' };
+const adTitle = (a) => a.title || (a.advertiser ? t('adBy', { x: a.advertiser }) : t('adN', { x: a.id }));
 const bestVideo = (a) => a.videos?.[0] || null;
 const streamUrl = (v) => `/api/stream?url=${encodeURIComponent(v.url)}`;
 const dlUrl = (a, v) => `/api/download?url=${encodeURIComponent(v.url)}&name=${encodeURIComponent(`${a.advertiser || 'tiktok'}-${a.id}-${v.quality}`)}`;
@@ -36,15 +33,28 @@ async function init() {
   const st = await fetch('/api/status').then((r) => r.json());
   state.providers = st.providers; state.meta = st.meta;
   const src = $('#source');
-  src.innerHTML = st.providers.map((p) => `<option value="${p.id}">${esc(p.label)}${p.configured ? '' : ' (pa çelës)'}</option>`).join('');
+  fillSources();
   const firstConfigured = st.providers.find((p) => p.configured && p.id !== 'demo');
   src.value = prefs.source && st.providers.some((p) => p.id === prefs.source) ? prefs.source : firstConfigured?.id || 'demo';
   $('#objective').innerHTML += st.meta.objectives.map((o) => `<option>${esc(o)}</option>`).join('');
   $('#industries').innerHTML = st.meta.industries.map((o) => `<option value="${esc(o)}">`).join('');
+  setLang(lang);
   bind();
   onSourceChange();
   updateSavedCount();
   search();
+}
+
+function fillSources() {
+  const src = $('#source'), cur = src.value;
+  src.innerHTML = state.providers.map((p) => `<option value="${p.id}">${esc(PLABEL[p.id] || p.label)}${p.configured ? '' : t('noKey')}</option>`).join('');
+  if (cur) src.value = cur;
+}
+
+function switchLang(l) {
+  setLang(l);
+  $$('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
+  fillSources(); onSourceChange(); updateRangeLabels(); render();
 }
 
 function onSourceChange() {
@@ -56,23 +66,21 @@ function onSourceChange() {
     const scoped = [...el.classList].some((c) => c.startsWith('only-'));
     el.hidden = scoped && !el.classList.contains(cls);
   });
-  const list = s === 'official' ? OFFICIAL : Object.keys(COUNTRIES);
+  const list = s === 'official' ? OFFICIAL : COUNTRY_CODES;
   const cur = $('#country').value;
   $('#country').innerHTML = list.map((c) => `<option value="${c}">${c === 'ALL' ? '🌍 ' : ''}${esc(COUNTRIES[c] || c)}${c === 'ALL' ? '' : ' (' + c + ')'}</option>`).join('');
   if (s === 'creative-center') $('#country').querySelector('option[value=ALL]')?.remove();
   $('#country').value = list.includes(cur) && !(s === 'creative-center' && cur === 'ALL') ? cur : s === 'creative-center' ? 'US' : 'ALL';
   const hints = {
-    official: 'API zyrtare e TikTok: reklamat e shfaqura në BE/EEA, Zvicër dhe MB, deri në 1 vit mbrapa. Ka reach, data, reklamues dhe video.',
-    'creative-center': 'Top Ads nga Creative Center: pëlqime, CTR, industri, objektiv dhe video 720p. Faturohet nga Apify sipas reklamave.',
-    demo: 'Të dhëna shembull për të provuar platformën. Shto çelësat te .env për të dhëna reale.',
+    official: t('hintOfficial'), 'creative-center': t('hintCc'), demo: t('hintDemo'),
   };
-  $('#sourceHint').textContent = p && !p.configured ? 'Ky burim kërkon çelës API te skedari .env (shih README).' : hints[s];
+  $('#sourceHint').textContent = p && !p.configured ? t('hintNoKey') : hints[s];
   $('#sourceHint').className = 'hint' + (p && !p.configured ? ' warn' : '');
 }
 
 function params(cursor) {
   const s = $('#source').value;
-  const p = new URLSearchParams({ source: s });
+  const p = new URLSearchParams({ source: s, lang });
   const set = (k, v) => v && p.set(k, v);
   set('search', $('#q').value.trim());
   set('country', $('#country').value);
@@ -140,14 +148,14 @@ function filtered() {
 function render() {
   const list = filtered();
   renderKpis(list);
-  $('#count').textContent = `${list.length} reklama` + (state.tab === 'results' && list.length !== state.ads.length ? ` (nga ${state.ads.length})` : '');
+  $('#count').textContent = t('ads', { n: list.length }) + (state.tab === 'results' && list.length !== state.ads.length ? t('adsOf', { n: state.ads.length }) : '');
   $('#empty').hidden = state.loading || list.length > 0;
   $('#loadMore').hidden = state.tab !== 'results' || !state.cursor || state.loading;
   $('#grid').hidden = state.view !== 'grid'; $('#table').hidden = state.view !== 'table';
   if (state.view === 'grid') $('#grid').innerHTML = list.map(card).join('');
   else $('#table').innerHTML = table(list);
   const n = state.selected.size;
-  $('#dlSelected').textContent = `⬇ Shkarko të zgjedhurat (${n})`;
+  $('#dlSelected').textContent = t('dlSelected', { n });
   $('#dlSelected').disabled = n === 0;
   $('#selectAll').checked = list.length > 0 && list.every((a) => state.selected.has(a.id));
 }
@@ -158,11 +166,11 @@ function renderKpis(list) {
   const countBy = (k) => { const m = {}; list.forEach((a) => a[k] && (m[a[k]] = (m[a[k]] || 0) + 1)); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]; };
   const topAdv = countBy('advertiser'), topInd = countBy('industry') || countBy('country');
   const k = [
-    ['Reklama', fmt(list.length), `${list.filter((a) => a.videos?.length).length} me video HD`],
-    ['Pëlqime gjithsej', fmt(sum((a) => a.likes) || null), list.some((a) => a.likes != null) ? `mesatarja ${fmt(Math.round(sum((a) => a.likes) / Math.max(1, list.length)))}` : 'nuk jepet nga burimi'],
-    ['CTR mesatar', withCtr.length ? pct(withCtr.reduce((s, a) => s + a.ctr, 0) / withCtr.length) : '—', withCtr.length ? `nga ${withCtr.length} reklama` : 'nuk jepet nga burimi'],
-    ['Reach gjithsej', fmt(sum((a) => a.reach) || null), list.some((a) => a.reach != null) ? 'përdorues unikë' : 'nuk jepet nga burimi'],
-    ['Më aktivi', topAdv ? esc(topAdv[0]) : '—', topInd ? `${esc(topInd[0])} · ${topInd[1]} reklama` : ''],
+    [t('kAds'), fmt(list.length), t('kWithVideo', { n: list.filter((a) => a.videos?.length).length })],
+    [t('kLikes'), fmt(sum((a) => a.likes) || null), list.some((a) => a.likes != null) ? t('kAvg', { n: fmt(Math.round(sum((a) => a.likes) / Math.max(1, list.length))) }) : t('kNA')],
+    [t('kCtr'), withCtr.length ? pct(withCtr.reduce((s, a) => s + a.ctr, 0) / withCtr.length) : '—', withCtr.length ? t('kFrom', { n: withCtr.length }) : t('kNA')],
+    [t('kReach'), fmt(sum((a) => a.reach) || null), list.some((a) => a.reach != null) ? t('kUnique') : t('kNA')],
+    [t('kTop'), topAdv ? esc(topAdv[0]) : '—', topInd ? t('kTopSub', { x: esc(topInd[0]), n: topInd[1] }) : ''],
   ];
   $('#kpis').innerHTML = k.map(([l, v, s]) => `<div class="kpi"><div class="l">${l}</div><div class="v" title="${v}">${v}</div><div class="s">${s}</div></div>`).join('');
 }
@@ -170,21 +178,21 @@ function renderKpis(list) {
 function card(a) {
   const v = bestVideo(a);
   const saved = !!state.saved[a.id];
-  const status = a.status ? `<span class="badge ${a.status.toLowerCase() === 'active' ? 'active' : ''}">${a.status.toLowerCase() === 'active' ? 'Aktive' : 'Joaktive'}</span>` : '<span></span>';
+  const status = a.status ? `<span class="badge ${a.status.toLowerCase() === 'active' ? 'active' : ''}">${a.status.toLowerCase() === 'active' ? t('active') : t('inactive')}</span>` : '<span></span>';
   return `<div class="card ${state.selected.has(a.id) ? 'sel' : ''}" data-id="${esc(a.id)}">
     <div class="thumb" style="background-image:url('${esc(a.cover || '')}')" ${v ? `data-video="${esc(streamUrl(v))}"` : ''}>
       <div class="badges">${status}${v ? '<span class="badge hd">HD</span>' : ''}</div>
-      <input class="pick" type="checkbox" ${state.selected.has(a.id) ? 'checked' : ''} title="Zgjidh" />
+      <input class="pick" type="checkbox" ${state.selected.has(a.id) ? 'checked' : ''} title="${t('pick')}" />
       ${a.duration ? `<span class="badge dur">${a.duration}s</span>` : ''}
-      <button class="fav" title="Ruaj">${saved ? '★' : '☆'}</button>
+      <button class="fav" title="${t('save')}">${saved ? '★' : '☆'}</button>
     </div>
     <div class="body">
-      <div class="title">${esc(a.title)}</div>
+      <div class="title">${esc(adTitle(a))}</div>
       <div class="adv">${esc(a.advertiser || '—')}${a.country ? ' · ' + esc(a.country) : ''}</div>
       <div class="stats">
-        ${a.likes != null ? `<div><b>${fmt(a.likes)}</b><span>Pëlqime</span></div>` : `<div><b>${esc(a.reachLabel || fmt(a.reach))}</b><span>Reach</span></div>`}
-        ${a.ctr != null ? `<div><b>${pct(a.ctr)}</b><span>CTR</span></div>` : `<div><b>${daysBetween(a.firstShown, a.lastShown) ?? '—'}</b><span>Ditë</span></div>`}
-        <div><b>${esc((a.lastShown || '').slice(5) || (a.periodDays ? a.periodDays + 'd' : '—'))}</b><span>${a.lastShown ? 'Shfaqur' : 'Periudha'}</span></div>
+        ${a.likes != null ? `<div><b>${fmt(a.likes)}</b><span>${t('likes')}</span></div>` : `<div><b>${esc(a.reachLabel || fmt(a.reach))}</b><span>Reach</span></div>`}
+        ${a.ctr != null ? `<div><b>${pct(a.ctr)}</b><span>CTR</span></div>` : `<div><b>${daysBetween(a.firstShown, a.lastShown) ?? '—'}</b><span>${t('days')}</span></div>`}
+        <div><b>${esc((a.lastShown || '').slice(5) || (a.periodDays ? a.periodDays + 'd' : '—'))}</b><span>${a.lastShown ? t('shown') : t('periodShort')}</span></div>
       </div>
       <div class="tags">${[a.industry, a.objective].filter(Boolean).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
     </div>
@@ -192,17 +200,17 @@ function card(a) {
 }
 
 const COLS = [
-  ['', null], ['Kopertina', null], ['Titulli', 'title'], ['Reklamuesi', 'advertiser'], ['Shteti', 'country'], ['Industria', 'industry'], ['Objektivi', 'objective'],
-  ['Pëlqime', 'likes'], ['Komente', 'comments'], ['Share', 'shares'], ['CTR', 'ctr'], ['Reach', 'reach'], ['Kohëz.', 'duration'], ['Nga', 'firstShown'], ['Deri', 'lastShown'], ['Statusi', 'status'], ['', null],
+  ['', null], ['cover', null], ['title', 'title'], ['advertiser', 'advertiser'], ['country', 'country'], ['industry', 'industry'], ['objective', 'objective'],
+  ['likes', 'likes'], ['comments', 'comments'], ['share', 'shares'], ['ctr', 'ctr'], ['reach', 'reach'], ['durShort', 'duration'], ['from', 'firstShown'], ['to', 'lastShown'], ['status', 'status'], ['', null],
 ];
 function table(list) {
-  const head = COLS.map(([l, k]) => `<th ${k ? `data-sort="${k}"` : ''}>${l}${state.sortCol?.key === k ? (state.sortCol.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
+  const head = COLS.map(([l, k]) => `<th ${k ? `data-sort="${k}"` : ''}>${l ? t(l) : ''}${state.sortCol?.key === k ? (state.sortCol.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('');
   const rows = list.map((a) => {
     const v = bestVideo(a);
     return `<tr data-id="${esc(a.id)}">
       <td><input class="pick" type="checkbox" ${state.selected.has(a.id) ? 'checked' : ''} /></td>
       <td><img src="${esc(a.cover || '')}" alt="" loading="lazy" /></td>
-      <td class="t" title="${esc(a.title)}">${esc(a.title)}</td><td>${esc(a.advertiser || '—')}</td><td>${esc(a.country || '—')}</td>
+      <td class="t" title="${esc(adTitle(a))}">${esc(adTitle(a))}</td><td>${esc(a.advertiser || '—')}</td><td>${esc(a.country || '—')}</td>
       <td>${esc(a.industry || '—')}</td><td>${esc(a.objective || '—')}</td>
       <td class="num">${fmt(a.likes)}</td><td class="num">${fmt(a.comments)}</td><td class="num">${fmt(a.shares)}</td><td class="num">${pct(a.ctr)}</td>
       <td class="num">${esc(a.reachLabel || fmt(a.reach))}</td><td class="num">${a.duration ? a.duration + 's' : '—'}</td>
@@ -220,41 +228,41 @@ async function openDetail(id) {
   const v = bestVideo(a);
   const days = daysBetween(a.firstShown, a.lastShown);
   const info = [
-    ['ID e reklamës', a.id], ['Reklamuesi', a.advertiser], ['ID e reklamuesit', a.advertiserId], ['Ndjekës', a.followers != null ? fmt(a.followers) : null], ['Profili', a.advertiserUrl && `<a href="${esc(a.advertiserUrl)}" target="_blank" rel="noopener">${esc(a.advertiserUrl)}</a>`], ['Paguar nga', a.paidBy], ['Shteti', a.country && `${COUNTRIES[a.country] || ''} (${a.country})`],
-    ['Industria', a.industry], ['Objektivi', a.objective], ['CTA', a.cta], ['Landing page', a.landingPage && `<a href="${esc(a.landingPage)}" target="_blank" rel="noopener">${esc(a.landingPage)}</a>`],
-    ['Shfaqur për herë të parë', a.firstShown], ['Shfaqur për herë të fundit', a.lastShown], ['Ditë aktive', days], ['Statusi', a.status], ['Shënim statusi', a.statusStatement],
-    ['Periudha (Top Ads)', a.periodDays && `${a.periodDays} ditë`], ['Burimi', { official: 'TikTok Commercial Content API', 'creative-center': 'Creative Center (Apify)', demo: 'Demo' }[a.source]],
+    [t('fAdId'), a.id], [t('advertiser'), a.advertiser], [t('fAdvId'), a.advertiserId], [t('fFollowers'), a.followers != null ? fmt(a.followers) : null], [t('fProfile'), a.advertiserUrl && `<a href="${esc(a.advertiserUrl)}" target="_blank" rel="noopener">${esc(a.advertiserUrl)}</a>`], [t('fPaidBy'), a.paidBy], [t('country'), a.country && `${COUNTRIES[a.country] || ''} (${a.country})`],
+    [t('industry'), a.industry], [t('objective'), a.objective], [t('fCta'), a.cta], [t('fLanding'), a.landingPage && `<a href="${esc(a.landingPage)}" target="_blank" rel="noopener">${esc(a.landingPage)}</a>`],
+    [t('fFirst'), a.firstShown], [t('fLast'), a.lastShown], [t('fDaysActive'), days], [t('status'), a.status], [t('fStatusNote'), a.statusStatement],
+    [t('fPeriod'), a.periodDays && t('dayN', { n: a.periodDays })], [t('fSource'), { official: 'TikTok Commercial Content API', 'creative-center': 'Creative Center (Apify)', demo: 'Demo' }[a.source]],
   ].filter(([, val]) => val != null && val !== '');
-  const raw = new Set(['Landing page', 'Profili']);
+  const raw = new Set([t('fLanding'), t('fProfile')]);
   $('#drawerBody').innerHTML = `<div class="detail">
     <div>
       <div class="player" style="background-image:url('${esc(a.cover || '')}')">
         ${v ? `<video src="${esc(streamUrl(v))}" poster="${esc(a.cover || '')}" controls autoplay muted playsinline loop></video>` : ''}
       </div>
-      ${a.images?.length > 1 ? `<div class="tags" style="margin-top:8px">${a.images.map((u, i) => `<a class="tag" href="${esc(u)}" target="_blank" rel="noopener">Foto ${i + 1}</a>`).join('')}</div>` : ''}
+      ${a.images?.length > 1 ? `<div class="tags" style="margin-top:8px">${a.images.map((u, i) => `<a class="tag" href="${esc(u)}" target="_blank" rel="noopener">${t('photo')} ${i + 1}</a>`).join('')}</div>` : ''}
     </div>
     <div>
-      <h2>${esc(a.title)}</h2>
+      <h2>${esc(adTitle(a))}</h2>
       <div class="sub">${esc(a.advertiser || '')}${a.country ? ' · ' + esc(a.country) : ''}</div>
       <div class="metrics">
-        <div><span>Pëlqime</span><b>${fmt(a.likes)}</b></div><div><span>Komente</span><b>${fmt(a.comments)}</b></div><div><span>Shpërndarje</span><b>${fmt(a.shares)}</b></div>
-        <div><span>CTR</span><b>${pct(a.ctr)}</b></div><div><span>Reach</span><b>${esc(a.reachLabel || fmt(a.reach))}</b></div><div><span>Kohëzgjatja</span><b>${a.duration ? a.duration + 's' : '—'}</b></div>
+        <div><span>${t('likes')}</span><b>${fmt(a.likes)}</b></div><div><span>${t('comments')}</span><b>${fmt(a.comments)}</b></div><div><span>${t('shares')}</span><b>${fmt(a.shares)}</b></div>
+        <div><span>CTR</span><b>${pct(a.ctr)}</b></div><div><span>Reach</span><b>${esc(a.reachLabel || fmt(a.reach))}</b></div><div><span>${t('durationT')}</span><b>${a.duration ? a.duration + 's' : '—'}</b></div>
       </div>
-      <h3>Shkarko</h3>
-      <div class="dl-list">${a.videos?.length ? a.videos.map((x, i) => `<a class="${i === 0 ? 'best' : ''}" href="${dlUrl(a, x)}"><span>⬇ ${esc(x.quality)}${x.width ? ` · ${x.width}×${x.height}` : ''}</span><span class="muted">MP4</span></a>`).join('') : '<span class="muted">Ky burim nuk ka video të shkarkueshme për këtë reklamë.</span>'}</div>
+      <h3>${t('download')}</h3>
+      <div class="dl-list">${a.videos?.length ? a.videos.map((x, i) => `<a class="${i === 0 ? 'best' : ''}" href="${dlUrl(a, x)}"><span>⬇ ${esc(x.quality)}${x.width ? ` · ${x.width}×${x.height}` : ''}</span><span class="muted">MP4</span></a>`).join('') : `<span class="muted">${t('noVideo')}</span>`}</div>
       <div class="actions">
-        <button class="btn small" id="dFav">${state.saved[a.id] ? '★ E ruajtur' : '☆ Ruaj'}</button>
-        <button class="btn small" id="dCopy">Kopjo ID</button>
-        ${a.detailUrl ? `<a class="btn small" href="${esc(a.detailUrl)}" target="_blank" rel="noopener">Hape te TikTok ↗</a>` : ''}
+        <button class="btn small" id="dFav">${state.saved[a.id] ? t('saved') : t('saveBtn')}</button>
+        <button class="btn small" id="dCopy">${t('copyId')}</button>
+        ${a.detailUrl ? `<a class="btn small" href="${esc(a.detailUrl)}" target="_blank" rel="noopener">${t('openTiktok')}</a>` : ''}
       </div>
       <dl class="info">${info.map(([k, val]) => `<dt>${k}</dt><dd>${raw.has(k) ? val : esc(val)}</dd>`).join('')}</dl>
-      ${a.targeting ? `<details class="raw" open><summary>Targetimi</summary><pre>${esc(JSON.stringify(a.targeting, null, 2))}</pre></details>` : ''}
-      <details class="raw"><summary>Të dhënat e plota (JSON)</summary><pre>${esc(JSON.stringify(a.raw, null, 2))}</pre></details>
+      ${a.targeting ? `<details class="raw" open><summary>${t('targeting')}</summary><pre>${esc(JSON.stringify(a.targeting, null, 2))}</pre></details>` : ''}
+      <details class="raw"><summary>${t('rawJson')}</summary><pre>${esc(JSON.stringify(a.raw, null, 2))}</pre></details>
     </div>
   </div>`;
   $('#drawer').hidden = false;
   $('#dFav').onclick = () => { toggleSave(a); openDetail(id); };
-  $('#dCopy').onclick = () => navigator.clipboard.writeText(a.id).then(() => toast('ID u kopjua'));
+  $('#dCopy').onclick = () => navigator.clipboard.writeText(a.id).then(() => toast(t('idCopied')));
   if (a.source === 'official' && !a._detailed) {
     try {
       const r = await fetch(`/api/detail?source=official&id=${encodeURIComponent(a.id)}`);
@@ -280,8 +288,8 @@ function updateSavedCount() { $('#savedCount').textContent = Object.keys(state.s
 
 async function downloadSelected() {
   const ads = [...state.selected].map(findAd).filter((a) => a && bestVideo(a));
-  if (!ads.length) return toast('Asnjë nga të zgjedhurat nuk ka video');
-  toast(`Po shkarkohen ${ads.length} video…`);
+  if (!ads.length) return toast(t('noneVideo'));
+  toast(t('downloading', { n: ads.length }));
   for (const a of ads) {
     const link = document.createElement('a');
     link.href = dlUrl(a, bestVideo(a)); link.download = ''; document.body.appendChild(link); link.click(); link.remove();
@@ -312,6 +320,8 @@ function updateRangeLabels() {
 
 // ---------- events ----------
 function bind() {
+  $$('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
+  $('#lang').onclick = (e) => { const b = e.target.closest('button'); if (b) switchLang(b.dataset.v); };
   $('#go').onclick = () => search();
   $('#q').addEventListener('keydown', (e) => e.key === 'Enter' && search());
   $('#source').onchange = () => { onSourceChange(); search(); };

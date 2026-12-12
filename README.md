@@ -39,3 +39,15 @@ Vendos çelësat te `.env` dhe rinis serverin. Te paneli majtas zgjidh burimin.
 - Serveri shkarkon video vetëm nga CDN-të e TikTok (mbrojtje që të mos përdoret si proxy i hapur). Serveri dëgjon vetëm në `127.0.0.1`.
 - Respekto kushtet e TikTok dhe të drejtat e autorit: videot e shkarkuara janë pronë e reklamuesve, përdori për analizë dhe frymëzim, jo për ripublikim.
 - Commercial Content API ka limit ditor kërkesash, prandaj aplikacioni merr 30 reklama për çdo klikim ("Ngarko më shumë" merr të tjerat).
+
+---
+
+## English
+
+Professional dashboard for browsing TikTok ads with rich filters, ad details and HD video downloads. The UI switches between **Albanian and English** (SQ / EN in the top bar).
+
+**Run:** install Node.js 18+, then `cp .env.example .env`, fill in your keys, and run `node server.js`. Open http://localhost:5173.
+
+**Data sources:** the official TikTok Commercial Content API (free, EU/EEA/CH/UK ads, needs approval → `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET`), Creative Center Top Ads via Apify (paid, likes/CTR/industry/objective → `APIFY_TOKEN`), and built-in demo data.
+
+Never commit your `.env` file; it is already in `.gitignore`.

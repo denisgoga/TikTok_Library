@@ -126,3 +126,4 @@ details.raw pre { background: var(--bg); border: 1px solid var(--line); border-r
   .layout { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .topbar { flex-wrap: wrap; } .brand { min-width: 0; } .detail { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); }
 }
+.seg.lang button { padding: 5px 9px; font-size: 12px; font-weight: 600; }
