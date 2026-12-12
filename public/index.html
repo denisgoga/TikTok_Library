@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TikTok Ads Library Pro</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23111'/><path d='M19 7c.5 2.6 2.2 4.2 4.8 4.4v3.3c-1.8 0-3.4-.6-4.8-1.6v6.6a6 6 0 1 1-6-6v3.3a2.7 2.7 0 1 0 2.7 2.7V7z' fill='%2300f2ea'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <strong>Ads Library Pro</strong>
+        <small>Reklamat e TikTok, me filtra dhe shkarkim HD</small>
+      </div>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Kërko sipas fjalës, brandit ose reklamuesit…" autocomplete="off" />
+      <button id="go" class="btn primary">Kërko</button>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="results">Rezultatet</button>
+      <button class="tab" data-tab="saved">Të ruajtura <span id="savedCount" class="pill">0</span></button>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <section>
+        <label>Burimi i të dhënave</label>
+        <select id="source"></select>
+        <p id="sourceHint" class="hint"></p>
+      </section>
+
+      <section>
+        <label>Shteti</label>
+        <select id="country"></select>
+      </section>
+
+      <section class="only-cc only-demo">
+        <label>Periudha</label>
+        <div class="seg" id="period">
+          <button data-v="7">7 ditë</button><button data-v="30" class="on">30 ditë</button><button data-v="180">180 ditë</button>
+        </div>
+      </section>
+
+      <section class="only-official only-demo">
+        <label>Data e publikimit</label>
+        <div class="row2">
+          <input id="dateFrom" type="date" />
+          <input id="dateTo" type="date" />
+        </div>
+      </section>
+
+      <section class="only-cc only-demo">
+        <label>Industria</label>
+        <input id="industry" list="industries" placeholder="Të gjitha" />
+        <datalist id="industries"></datalist>
+      </section>
+
+      <section class="only-cc only-demo">
+        <label>Objektivi</label>
+        <select id="objective"><option value="">Të gjitha</option></select>
+      </section>
+
+      <section class="only-cc">
+        <label>Rendit në burim sipas</label>
+        <select id="orderBy">
+          <option value="for_you">Për ty (default)</option>
+          <option value="like">Pëlqime</option>
+          <option value="ctr">CTR</option>
+          <option value="like_rate">Like rate</option>
+          <option value="play_6s_rate">6s view rate</option>
+          <option value="cost">Kosto</option>
+        </select>
+      </section>
+
+      <section class="only-official only-demo">
+        <label>Statusi</label>
+        <select id="status">
+          <option value="">Të gjitha</option>
+          <option value="ACTIVE">Aktive</option>
+          <option value="INACTIVE">Joaktive</option>
+        </select>
+      </section>
+
+      <section class="only-official">
+        <label>Lloji i reklamës</label>
+        <select id="adType">
+          <option value="">Të gjitha</option><option value="VIDEO">Video</option><option value="IMAGES">Foto</option><option value="TEXT">Tekst</option>
+        </select>
+        <label>Mbërritja (reach)</label>
+        <select id="reach">
+          <option value="">Të gjitha</option><option value="0-10K">0 – 10K</option><option value="10K-100K">10K – 100K</option><option value="100K+">100K+</option>
+        </select>
+        <label>Mosha</label>
+        <select id="age">
+          <option value="">Të gjitha</option><option>13,17</option><option>18,24</option><option>25,34</option><option>35,44</option><option>45,54</option><option>55,100</option>
+        </select>
+        <label>Gjinia</label>
+        <select id="gender"><option value="">Të gjitha</option><option value="FEMALE">Femra</option><option value="MALE">Meshkuj</option></select>
+        <label class="check"><input id="fuzzy" type="checkbox" /> Kërkim i përafërt (fuzzy)</label>
+      </section>
+
+      <hr />
+      <p class="group-title">Filtra mbi rezultatet</p>
+
+      <section>
+        <label>Pëlqime minimale: <b id="minLikesLbl">0</b></label>
+        <input id="minLikes" type="range" min="0" max="6" step="1" value="0" />
+        <label>CTR minimal: <b id="minCtrLbl">0%</b></label>
+        <input id="minCtr" type="range" min="0" max="5" step="0.25" value="0" />
+        <label>Kohëzgjatja (sek)</label>
+        <div class="row2">
+          <input id="durMin" type="number" min="0" placeholder="min" />
+          <input id="durMax" type="number" min="0" placeholder="max" />
+        </div>
+        <label class="check"><input id="onlyVideo" type="checkbox" /> Vetëm me video të shkarkueshme</label>
+      </section>
+
+      <button id="reset" class="btn ghost full">Pastro filtrat</button>
+    </aside>
+
+    <main class="content">
+      <div class="kpis" id="kpis"></div>
+
+      <div class="toolbar">
+        <div class="left">
+          <span id="count" class="muted"></span>
+          <label class="check small"><input id="selectAll" type="checkbox" /> Zgjidh të gjitha</label>
+          <button id="dlSelected" class="btn small" disabled>⬇ Shkarko të zgjedhurat (0)</button>
+          <button id="exportCsv" class="btn small ghost">Eksporto CSV</button>
+        </div>
+        <div class="right">
+          <label class="muted small">Rendit</label>
+          <select id="sort">
+            <option value="">Si në burim</option>
+            <option value="likes">Pëlqime ↓</option>
+            <option value="ctr">CTR ↓</option>
+            <option value="reach">Reach ↓</option>
+            <option value="engagement">Engagement ↓</option>
+            <option value="newest">Më të rejat</option>
+            <option value="longest">Më gjatë aktive</option>
+          </select>
+          <div class="seg" id="view">
+            <button data-v="grid" class="on" title="Grid">▦</button><button data-v="table" title="Tabelë">☰</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="error" class="error" hidden></div>
+      <div id="grid" class="grid"></div>
+      <div id="table" class="table-wrap" hidden></div>
+      <div id="empty" class="empty" hidden>Asnjë reklamë nuk përputhet me filtrat.</div>
+      <div class="more"><button id="loadMore" class="btn" hidden>Ngarko më shumë</button></div>
+      <div id="loading" class="loading" hidden><span class="spinner"></span> Duke ngarkuar…</div>
+    </main>
+  </div>
+
+  <div id="drawer" class="drawer" hidden>
+    <div class="drawer-bg" data-close></div>
+    <div class="drawer-panel">
+      <button class="close" data-close>✕</button>
+      <div id="drawerBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

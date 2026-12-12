@@ -1,0 +1,14 @@
+{
+  "name": "tiktok-ads-library-pro",
+  "version": "1.0.0",
+  "description": "Dashboard profesional për TikTok Ads Library: filtra, detaje dhe shkarkim HD.",
+  "main": "server.js",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
