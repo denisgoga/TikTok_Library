@@ -103,6 +103,12 @@ const server = http.createServer(async (req, res) => {
       const out = await p.mod.search(env, q);
       return sendJson(res, 200, out);
     }
+    if (u.pathname === '/api/advertisers') {
+      if (!official.isConfigured(env)) return sendJson(res, 200, { advertisers: [] });
+      const term = String(q.q || '').trim();
+      if (term.length < 2) return sendJson(res, 200, { advertisers: [] });
+      return sendJson(res, 200, { advertisers: await official.advertisers(env, term) });
+    }
     if (u.pathname === '/api/detail') {
       if (q.source !== 'official' || !official.isConfigured(env)) return sendJson(res, 200, {});
       return sendJson(res, 200, await official.detail(env, q.id));

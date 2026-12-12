@@ -12,6 +12,7 @@ const state = {
   providers: [], meta: {}, ads: [], cursor: null, loading: false, view: 'grid', tab: 'results',
   selected: new Set(), saved: JSON.parse(localStorage.getItem('tal_saved') || '{}'),
   period: '30', sortCol: null,
+  advertisers: [], progress: null, failed: 0, rateLimited: null, loadingAll: false, gen: 0, ctrl: null,
 };
 const prefs = JSON.parse(localStorage.getItem('tal_prefs') || '{}');
 
@@ -54,7 +55,7 @@ function fillSources() {
 function switchLang(l) {
   setLang(l);
   $$('#lang button').forEach((b) => b.classList.toggle('on', b.dataset.v === lang));
-  fillSources(); onSourceChange(); updateRangeLabels(); render();
+  fillSources(); onSourceChange(); updateRangeLabels(); renderChips(); render();
 }
 
 function onSourceChange() {
@@ -92,28 +93,86 @@ function params(cursor) {
   if (s === 'official') {
     set('adType', $('#adType').value); set('reach', $('#reach').value); set('age', $('#age').value); set('gender', $('#gender').value);
     if ($('#fuzzy').checked) p.set('fuzzy', '1');
+    if (state.advertisers.length) p.set('advertisers', state.advertisers.map((a) => a.id).join(','));
+    set('chunk', $('#chunk').value);
   }
   if (cursor) p.set('cursor', cursor);
   return p;
 }
 
+// Kthen true nëse ngarkimi pati sukses dhe mund të vazhdohet
 async function search(more = false) {
-  if (state.loading) return;
+  if (more && state.loading) return false;
+  if (!more) { // kërkim i ri: anulo çdo kërkesë/ngarkim në vazhdim
+    state.ctrl?.abort(); state.loadingAll = false;
+    state.ads = []; state.selected.clear(); state.cursor = null; state.progress = null; state.failed = 0; state.rateLimited = null;
+  }
+  const gen = more ? state.gen : ++state.gen;
+  const ctrl = new AbortController(); state.ctrl = ctrl;
   state.loading = true;
-  $('#loading').hidden = false; $('#error').hidden = true; $('#loadMore').hidden = true;
-  if (!more) { state.ads = []; state.selected.clear(); render(); }
+  $('#loading').hidden = false; $('#error').hidden = true;
+  render();
   try {
-    const res = await fetch('/api/ads?' + params(more ? state.cursor : null));
+    const res = await fetch('/api/ads?' + params(more ? state.cursor : null), { signal: ctrl.signal });
     const json = await res.json();
+    if (gen !== state.gen) return false;
     if (!res.ok) throw new Error(json.error || 'Gabim');
     const seen = new Set(state.ads.map((a) => a.id));
     state.ads.push(...json.ads.filter((a) => !seen.has(a.id)));
     state.cursor = json.cursor;
+    state.progress = json.progress || null;
+    state.failed += json.failed || 0;
+    state.rateLimited = json.rateLimited || null;
+    if (json.rateLimited) { $('#error').textContent = t('rateLimited') + ' (' + json.rateLimited + ')'; $('#error').hidden = false; return false; }
+    return true;
   } catch (e) {
+    if (e.name === 'AbortError' || gen !== state.gen) return false;
     $('#error').textContent = e.message; $('#error').hidden = false;
+    return false;
   } finally {
-    state.loading = false; $('#loading').hidden = true; render();
+    if (gen === state.gen) { state.loading = false; $('#loading').hidden = true; render(); }
   }
+}
+
+// Vazhdon me search_id / copat e datave derisa TikTok s'ka më reklama (ose klikohet Ndalo)
+async function loadAll() {
+  if (state.loadingAll || !state.cursor) return;
+  state.loadingAll = true; render();
+  const gen = state.gen;
+  let errors = 0;
+  while (state.loadingAll && state.cursor && gen === state.gen) {
+    const ok = await search(true);
+    if (!ok) { if (state.rateLimited || ++errors >= 3) break; await new Promise((r) => setTimeout(r, 1500)); }
+    else errors = 0;
+  }
+  if (gen === state.gen) { state.loadingAll = false; render(); }
+}
+function stopAll() { state.loadingAll = false; render(); }
+
+// ---------- reklamuesit ----------
+function renderChips() {
+  $('#advChips').innerHTML = state.advertisers.map((a) => `<span class="chip" title="${esc(a.id)}">${esc(a.name)}${a.country ? ' · ' + esc(a.country) : ''}<button data-rm="${esc(a.id)}" title="${t('removeAdv')}">×</button></span>`).join('');
+}
+let advTimer = null, advReq = 0;
+function onAdvInput() {
+  clearTimeout(advTimer);
+  const term = $('#advQ').value.trim();
+  if (term.length < 2) { $('#advSug').hidden = true; return; }
+  advTimer = setTimeout(async () => {
+    const n = ++advReq;
+    try {
+      const r = await fetch('/api/advertisers?q=' + encodeURIComponent(term));
+      const j = await r.json();
+      if (n !== advReq) return;
+      const list = (j.advertisers || []).filter((a) => !state.advertisers.some((x) => x.id === a.id));
+      // Mund të ngjitet edhe ID-ja numerike e reklamuesit
+      if (/^\d{6,}$/.test(term) && !list.some((a) => a.id === term)) list.unshift({ id: term, name: 'ID ' + term, country: null });
+      $('#advSug').innerHTML = list.length
+        ? list.map((a) => `<button data-id="${esc(a.id)}" data-name="${esc(a.name)}" data-country="${esc(a.country || '')}"><span>${esc(a.name)}</span><span class="muted">${esc(a.country || '')}</span></button>`).join('')
+        : `<div class="muted" style="padding:8px 10px">${j.error ? esc(j.error) : t('noAdv')}</div>`;
+      $('#advSug').hidden = false;
+    } catch {}
+  }, 300);
 }
 
 // ---------- filtering ----------
@@ -150,7 +209,18 @@ function render() {
   renderKpis(list);
   $('#count').textContent = t('ads', { n: list.length }) + (state.tab === 'results' && list.length !== state.ads.length ? t('adsOf', { n: state.ads.length }) : '');
   $('#empty').hidden = state.loading || list.length > 0;
-  $('#loadMore').hidden = state.tab !== 'results' || !state.cursor || state.loading;
+  const canMore = state.tab === 'results' && !!state.cursor;
+  $('#loadMore').hidden = !canMore || state.loading || state.loadingAll;
+  $('#loadAll').hidden = !canMore || state.loadingAll || state.loading;
+  $('#stopAll').hidden = !state.loadingAll;
+  const pg = state.progress;
+  $('#progress').hidden = state.tab !== 'results' || !pg;
+  if (pg) {
+    $('#progress').textContent = (state.cursor
+      ? t('progress', { n: state.ads.length, done: pg.done, total: pg.total, from: pg.from, to: pg.to }) + t('moreAvail')
+      : t('progressDone', { n: state.ads.length, from: pg.from, to: pg.to })) + (state.failed ? t('failedChunks', { n: state.failed }) : '');
+  }
+  $('#sampleHint').hidden = !($('#source').value === 'official' && state.tab === 'results' && !$('#q').value.trim() && !state.advertisers.length);
   $('#grid').hidden = state.view !== 'grid'; $('#table').hidden = state.view !== 'table';
   if (state.view === 'grid') $('#grid').innerHTML = list.map(card).join('');
   else $('#table').innerHTML = table(list);
@@ -254,6 +324,7 @@ async function openDetail(id) {
         <button class="btn small" id="dFav">${state.saved[a.id] ? t('saved') : t('saveBtn')}</button>
         <button class="btn small" id="dCopy">${t('copyId')}</button>
         ${a.detailUrl ? `<a class="btn small" href="${esc(a.detailUrl)}" target="_blank" rel="noopener">${t('openTiktok')}</a>` : ''}
+        ${a.source === 'official' && a.advertiserId ? `<button class="btn small" id="dAdvAll">${t('advAll')}</button>` : ''}
       </div>
       <dl class="info">${info.map(([k, val]) => `<dt>${k}</dt><dd>${raw.has(k) ? val : esc(val)}</dd>`).join('')}</dl>
       ${a.targeting ? `<details class="raw" open><summary>${t('targeting')}</summary><pre>${esc(JSON.stringify(a.targeting, null, 2))}</pre></details>` : ''}
@@ -263,6 +334,10 @@ async function openDetail(id) {
   $('#drawer').hidden = false;
   $('#dFav').onclick = () => { toggleSave(a); openDetail(id); };
   $('#dCopy').onclick = () => navigator.clipboard.writeText(a.id).then(() => toast(t('idCopied')));
+  if ($('#dAdvAll')) $('#dAdvAll').onclick = () => {
+    state.advertisers = [{ id: a.advertiserId, name: a.advertiser || 'ID ' + a.advertiserId, country: null }];
+    $('#q').value = ''; renderChips(); $('#drawer').hidden = true; $('#drawerBody').innerHTML = ''; search();
+  };
   if (a.source === 'official' && !a._detailed) {
     try {
       const r = await fetch(`/api/detail?source=official&id=${encodeURIComponent(a.id)}`);
@@ -311,6 +386,7 @@ function resetFilters() {
   ['#q', '#dateFrom', '#dateTo', '#industry', '#durMin', '#durMax'].forEach((s) => ($(s).value = ''));
   ['#objective', '#status', '#adType', '#reach', '#age', '#gender', '#sort'].forEach((s) => ($(s).value = ''));
   $('#minLikes').value = 0; $('#minCtr').value = 0; $('#onlyVideo').checked = false; $('#fuzzy').checked = false;
+  $('#chunk').value = ''; $('#advQ').value = ''; state.advertisers = []; renderChips();
   updateRangeLabels(); search();
 }
 function updateRangeLabels() {
@@ -325,7 +401,7 @@ function bind() {
   $('#go').onclick = () => search();
   $('#q').addEventListener('keydown', (e) => e.key === 'Enter' && search());
   $('#source').onchange = () => { onSourceChange(); search(); };
-  ['#country', '#objective', '#status', '#adType', '#reach', '#age', '#gender', '#orderBy', '#dateFrom', '#dateTo', '#fuzzy'].forEach((s) => $(s).addEventListener('change', () => search()));
+  ['#country', '#objective', '#status', '#adType', '#reach', '#age', '#gender', '#orderBy', '#dateFrom', '#dateTo', '#fuzzy', '#chunk'].forEach((s) => $(s).addEventListener('change', () => search()));
   $('#industry').addEventListener('change', () => search());
   $('#period').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#period button').forEach((x) => x.classList.toggle('on', x === b)); state.period = b.dataset.v; search(); };
   $('#view').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#view button').forEach((x) => x.classList.toggle('on', x === b)); state.view = b.dataset.v; render(); };
@@ -333,6 +409,20 @@ function bind() {
   ['#durMin', '#durMax', '#onlyVideo', '#sort'].forEach((s) => $(s).addEventListener('input', () => { state.sortCol = null; render(); }));
   $('#reset').onclick = resetFilters;
   $('#loadMore').onclick = () => search(true);
+  $('#loadAll').onclick = loadAll;
+  $('#stopAll').onclick = stopAll;
+  $('#advQ').addEventListener('input', onAdvInput);
+  $('#advQ').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#advSug').hidden = true; });
+  $('#advSug').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    state.advertisers.push({ id: b.dataset.id, name: b.dataset.name, country: b.dataset.country || null });
+    $('#advQ').value = ''; $('#advSug').hidden = true; renderChips(); search();
+  });
+  $('#advChips').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-rm]'); if (!b) return;
+    state.advertisers = state.advertisers.filter((a) => a.id !== b.dataset.rm); renderChips(); search();
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.adv-search')) $('#advSug').hidden = true; });
   $('#exportCsv').onclick = exportCsv;
   $('#dlSelected').onclick = downloadSelected;
   $('#selectAll').onchange = (e) => { filtered().forEach((a) => (e.target.checked ? state.selected.add(a.id) : state.selected.delete(a.id))); render(); };

@@ -33,7 +33,7 @@ a { color: var(--accent2); }
 .sidebar section { margin-bottom: 14px; }
 .sidebar label { display: block; color: var(--muted); font-size: 12px; margin: 8px 0 5px; text-transform: uppercase; letter-spacing: .04em; }
 .sidebar label.check { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); display: flex; gap: 8px; align-items: center; }
-.sidebar select, .sidebar input[type=date], .sidebar input[type=number], .sidebar input[list] { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; }
+.sidebar select, .sidebar input[type=date], .sidebar input[type=number], .sidebar input[list], .sidebar input[type=search] { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; }
 .sidebar input[type=range] { width: 100%; accent-color: var(--accent); }
 .sidebar hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0 8px; }
 .group-title { font-weight: 600; margin: 0 0 4px; }
@@ -127,3 +127,16 @@ details.raw pre { background: var(--bg); border: 1px solid var(--line); border-r
   .topbar { flex-wrap: wrap; } .brand { min-width: 0; } .detail { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); }
 }
 .seg.lang button { padding: 5px 9px; font-size: 12px; font-weight: 600; }
+
+/* Reklamuesi, progresi */
+.adv-search { position: relative; }
+.adv-sug { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: 260px; overflow-y: auto; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; }
+.adv-sug button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: 0; color: var(--text); padding: 8px 10px; cursor: pointer; font: inherit; }
+.adv-sug button:hover { background: var(--panel); }
+.adv-sug .muted { font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; }
+.chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+.notice { background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent2); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+.more { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.more-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }

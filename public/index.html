@@ -88,6 +88,24 @@
       </section>
 
       <section class="only-official">
+        <label data-i18n="advertiser"></label>
+        <div class="adv-search">
+          <input id="advQ" type="search" data-i18n-ph="advPh" autocomplete="off" />
+          <div id="advSug" class="adv-sug" hidden></div>
+        </div>
+        <div id="advChips" class="chips"></div>
+        <label data-i18n="chunk"></label>
+        <select id="chunk">
+          <option value="" data-i18n="chunkAuto"></option>
+          <option value="1" data-i18n="chunkDay"></option>
+          <option value="7" data-i18n="chunkWeek"></option>
+          <option value="30" data-i18n="chunkMonth"></option>
+          <option value="all" data-i18n="chunkAll"></option>
+        </select>
+        <p class="hint" data-i18n="chunkHint"></p>
+      </section>
+
+      <section class="only-official">
         <label data-i18n="adType"></label>
         <select id="adType">
           <option value="" data-i18n="all"></option><option value="VIDEO" data-i18n="video"></option><option value="IMAGES" data-i18n="images"></option><option value="TEXT" data-i18n="text"></option>
@@ -151,11 +169,19 @@
         </div>
       </div>
 
+      <div id="sampleHint" class="notice" hidden data-i18n="sampleHint"></div>
       <div id="error" class="error" hidden></div>
       <div id="grid" class="grid"></div>
       <div id="table" class="table-wrap" hidden></div>
       <div id="empty" class="empty" hidden data-i18n="empty"></div>
-      <div class="more"><button id="loadMore" class="btn" hidden data-i18n="loadMore"></button></div>
+      <div class="more">
+        <div id="progress" class="muted small" hidden></div>
+        <div class="more-btns">
+          <button id="loadMore" class="btn" hidden data-i18n="loadMore"></button>
+          <button id="loadAll" class="btn primary" hidden data-i18n="loadAll"></button>
+          <button id="stopAll" class="btn ghost" hidden data-i18n="stop"></button>
+        </div>
+      </div>
       <div id="loading" class="loading" hidden><span class="spinner"></span> <span data-i18n="loading"></span></div>
     </main>
   </div>
